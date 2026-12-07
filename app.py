@@ -233,24 +233,48 @@ with aba_painel:
         st.bar_chart(df.set_index("Data")["Lucro_Real"], color="#10B981")
 
 with aba_calc:
-    st.markdown("#### ⚡ Avaliador Rápido de Corrida")
-    st.caption("Descubra em segundos se vale a pena aceitar a entrega no iFood.")
-    col_a, col_b = st.columns(2)
-    with col_a:
-        val_corrida = st.number_input("Valor da Entrega (R$)", min_value=0.0, value=18.0, step=1.0, format="%.2f")
-    with col_b:
-        km_corrida = st.number_input("Distância Total (km)", min_value=0.5, value=7.0, step=0.5, format="%.1f")
-    volta_vazio = st.checkbox("Bairro afastado (considerar retorno vazio de 70% da distância)")
-    km_total_calc = km_corrida * 1.7 if volta_vazio else km_corrida
-    custo_km_total = (float(cfg_atual["preco_gas"]) / float(cfg_atual["consumo"])) + float(cfg_atual["manut_km"])
-    custo_corrida = km_total_calc * custo_km_total
-    lucro_corrida = val_corrida - custo_corrida
-    reais_por_km = val_corrida / km_total_calc if km_total_calc > 0 else 0.0
+    sub_antes, sub_feita = st.tabs(["🚦 Antes de Aceitar", "🏁 Corrida Já Feita"])
 
-    if reais_por_km >= 1.80 and lucro_corrida >= 7.0:
-        st.markdown(f"""<div class="calc-good"><div class="hero-label">✅ CORRIDA BOA • PODE ACEITAR</div><div class="hero-value">R$ {lucro_corrida:,.2f}</div><div class="hero-foot">Taxa real: <b>R$ {reais_por_km:,.2f}/km</b> • Custo Palio: R$ {custo_corrida:,.2f} ({km_total_calc:.1f} km)</div></div>""", unsafe_allow_html=True)
-    else:
-        st.markdown(f"""<div class="calc-bad"><div class="hero-label">⚠️ CORRIDA FRACA • REAVALIAR</div><div class="hero-value">R$ {lucro_corrida:,.2f}</div><div class="hero-foot">Taxa real: <b>R$ {reais_por_km:,.2f}/km</b> • Custo Palio: R$ {custo_corrida:,.2f} ({km_total_calc:.1f} km)</div></div>""", unsafe_allow_html=True)
+    with sub_antes:
+        st.markdown("#### ⚡ Avaliar Antes de Aceitar")
+        st.caption("Descubra em segundos se vale a pena aceitar a entrega no iFood.")
+        col_a, col_b = st.columns(2)
+        with col_a:
+            val_corrida = st.number_input("Valor da Entrega (R$)", min_value=0.0, value=18.0, step=1.0, format="%.2f")
+        with col_b:
+            km_corrida = st.number_input("Distância Total (km)", min_value=0.5, value=7.0, step=0.5, format="%.1f")
+        volta_vazio = st.checkbox("Bairro afastado (considerar retorno vazio de 70% da distância)")
+        km_total_calc = km_corrida * 1.7 if volta_vazio else km_corrida
+        custo_km_total = (float(cfg_atual["preco_gas"]) / float(cfg_atual["consumo"])) + float(cfg_atual["manut_km"])
+        custo_corrida = km_total_calc * custo_km_total
+        lucro_corrida = val_corrida - custo_corrida
+        reais_por_km = val_corrida / km_total_calc if km_total_calc > 0 else 0.0
+
+        if reais_por_km >= 1.80 and lucro_corrida >= 7.0:
+            st.markdown(f"""<div class="calc-good"><div class="hero-label">✅ CORRIDA BOA • PODE ACEITAR</div><div class="hero-value">R$ {lucro_corrida:,.2f}</div><div class="hero-foot">Taxa real: <b>R$ {reais_por_km:,.2f}/km</b> • Custo Palio: R$ {custo_corrida:,.2f} ({km_total_calc:.1f} km)</div></div>""", unsafe_allow_html=True)
+        else:
+            st.markdown(f"""<div class="calc-bad"><div class="hero-label">⚠️ CORRIDA FRACA • REAVALIAR</div><div class="hero-value">R$ {lucro_corrida:,.2f}</div><div class="hero-foot">Taxa real: <b>R$ {reais_por_km:,.2f}/km</b> • Custo Palio: R$ {custo_corrida:,.2f} ({km_total_calc:.1f} km)</div></div>""", unsafe_allow_html=True)
+
+    with sub_feita:
+        st.markdown("#### 🏁 Avaliar Entregas Já Feitas")
+        st.caption("Veja quanto você realmente lucrou por hora e por km nas entregas concluídas.")
+        cf1, cf2 = st.columns(2)
+        with cf1:
+            val_feito = st.number_input("Valor Ganho (R$)", min_value=0.0, value=35.0, step=1.0, format="%.2f", key="val_feito")
+        with cf2:
+            tempo_min = st.number_input("Tempo Total (minutos)", min_value=1, value=45, step=5, key="tempo_feito")
+        km_feito_opc = st.number_input("KM Rodados (Opcional • 0 = estimar)", min_value=0.0, value=0.0, step=0.5, format="%.1f", key="km_feito")
+
+        km_f, gas_f, man_f, liq_f, bolso_f, tipo_f = calcular_linha(val_feito, cfg_atual, km_feito_opc)
+        horas_f = tempo_min / 60.0
+        liq_hora = liq_f / horas_f if horas_f > 0 else 0.0
+        bruto_hora = val_feito / horas_f if horas_f > 0 else 0.0
+        taxa_km_f = val_feito / km_f if km_f > 0 else 0.0
+
+        if liq_hora >= 22.0 and taxa_km_f >= 1.80:
+            st.markdown(f"""<div class="calc-good"><div class="hero-label">🏆 EXCELENTE DESEMPENHO • R$ {liq_hora:,.2f}/hora líquidos</div><div class="hero-value">R$ {liq_f:,.2f}</div><div class="hero-foot">Bruto/h: <b>R$ {bruto_hora:,.2f}/h</b> • Taxa: <b>R$ {taxa_km_f:,.2f}/km</b> ({km_f:.1f} km {tipo_f})<br>Gasolina: R$ {gas_f:,.2f} • Oficina: R$ {man_f:,.2f}</div></div>""", unsafe_allow_html=True)
+        else:
+            st.markdown(f"""<div class="calc-bad"><div class="hero-label">📉 RENDIMENTO ABAIXO DA META • R$ {liq_hora:,.2f}/hora líquidos</div><div class="hero-value">R$ {liq_f:,.2f}</div><div class="hero-foot">Bruto/h: <b>R$ {bruto_hora:,.2f}/h</b> • Taxa: <b>R$ {taxa_km_f:,.2f}/km</b> ({km_f:.1f} km {tipo_f})<br>Gasolina: R$ {gas_f:,.2f} • Oficina: R$ {man_f:,.2f}</div></div>""", unsafe_allow_html=True)
 
 with aba_relatorios:
     st.markdown(f"#### 📅 Detalhamento por Dia ({periodo_selecionado})")
