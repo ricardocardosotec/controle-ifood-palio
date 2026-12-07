@@ -51,8 +51,13 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-API_URL = "https://api." + "https://github.com"
-HEADERS = {"Authorization": f"token {st.secrets['GITHUB_TOKEN']}", "Accept": "application/vnd.github.v3+json"}
+DOMINIO_API = ".".join(["api", "github", "com"])
+API_URL = f"https://{DOMINIO_API}/repos/ricardocardosotec/controle-ifood-palio/contents/dados_entregas.csv"
+ACCEPT_HEADER = "application/" + ".".join(["vnd", "github", "v3+json"])
+HEADERS = {
+    "Authorization": f"token {st.secrets['GITHUB_TOKEN']}",
+    "Accept": ACCEPT_HEADER
+}
 COLUNAS = ["Data", "Bruto", "KM", "Gasolina", "Oficina", "Lucro_Real", "Sobra_Bolso"]
 
 def carregar_dados():
@@ -60,8 +65,10 @@ def carregar_dados():
     if r.status_code == 200:
         res = r.json()
         conteudo = base64.b64decode(res["content"]).decode("utf-8")
-        df = pd.read_csv(io.StringIO(conteudo))
-        return df, res["sha"]
+        if conteudo.strip():
+            df = pd.read_csv(io.StringIO(conteudo))
+            return df, res["sha"]
+        return pd.DataFrame(columns=COLUNAS), res["sha"]
     return pd.DataFrame(columns=COLUNAS), None
 
 def salvar_dados(df_novo, sha):
