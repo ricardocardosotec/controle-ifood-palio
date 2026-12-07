@@ -49,12 +49,15 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
+ID_SHEET = "11tpOdOMD1_nlRO4pwbFrVfoseujj71Ek2kwH45MJui0"
+URL_SHEET = "https://" + "docs." + "google." + "com/" + "spreadsheets/d/" + ID_SHEET + "/edit"
+
 conn = st.connection("gsheets", type=GSheetsConnection)
 COLUNAS = ["Data", "Bruto", "KM", "Gasolina", "Oficina", "Lucro_Real", "Sobra_Bolso"]
 
 def carregar_planilha():
     try:
-        df_lido = conn.read(ttl=0)
+        df_lido = conn.read(spreadsheet=URL_SHEET, ttl=0)
         if df_lido is None or df_lido.empty:
             return pd.DataFrame(columns=COLUNAS)
         df_lido = df_lido.dropna(how="all")
@@ -159,7 +162,7 @@ with aba_painel:
             "Sobra_Bolso": bolso
         }])
         df_atualizado = pd.concat([df, novo], ignore_index=True)
-        conn.update(data=df_atualizado)
+        conn.update(spreadsheet=URL_SHEET, data=df_atualizado)
         st.success(f"Salvo permanentemente! Lucro líquido: R$ {liq:.2f}")
         st.rerun()
 
@@ -169,3 +172,8 @@ with aba_painel:
 
         st.markdown("##### 📋 Histórico Salvo")
         st.dataframe(df, use_container_width=True, hide_index=True)
+
+        if st.button("🗑️ Apagar Último Lançamento"):
+            df_sem_ultimo = df.iloc[:-1]
+            conn.update(spreadsheet=URL_SHEET, data=df_sem_ultimo)
+            st.rerun()
