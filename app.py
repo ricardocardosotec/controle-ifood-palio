@@ -113,7 +113,6 @@ else:
     df = df_completo
 
 aba_painel, aba_relatorios, aba_ajustes = st.tabs(["💳 Painel", "📅 Relatórios Diários", "⚙️ Configurar Carro"])
-
 with aba_painel:
     tot_bruto = float(df["Bruto"].sum()) if not df.empty else 0.0
     tot_gas = float(df["Gasolina"].sum()) if not df.empty else 0.0
@@ -185,3 +184,27 @@ with aba_relatorios:
         csv_download = df_exibir.to_csv(index=False).encode("utf-8")
         st.download_button("📥 Baixar Relatório (.CSV)", data=csv_download, file_name=f"Relatorio_iFood_{periodo_selecionado.replace('/', '_')}.csv", mime="text/csv", use_container_width=True)
         if st.button("🗑️ Apagar Último Lançamento"):
+            df_base = df_completo.drop(columns=["Mes_Ano"]) if "Mes_Ano" in df_completo.columns else df_completo
+            df_sem_ultimo = df_base.iloc[:-1]
+            if salvar_dados(df_sem_ultimo, sha_dados):
+                st.rerun()
+    else:
+        st.info("Nenhum turno registrado neste período ainda.")
+
+with aba_ajustes:
+    st.markdown("#### ⚙️ Parâmetros do Palio Fire 1.0")
+    st.caption("Altere os valores abaixo e clique em Salvar para manter atualizado no celular e no PC.")
+    with st.form("form_config"):
+        nova_meta = st.number_input("🎯 Meta Líquida Mensal (R$)", value=float(cfg_atual["meta_mensal"]), step=100.0)
+        novo_gas = st.number_input("⛽ Preço da Gasolina (R$/L)", value=float(cfg_atual["preco_gas"]), step=0.05)
+        novo_consumo = st.number_input("📉 Consumo Médio (km/L)", value=float(cfg_atual["consumo"]), step=0.5)
+        nova_manut = st.number_input("🔧 Reserva Manutenção (R$/km)", value=float(cfg_atual["manut_km"]), step=0.01)
+        novo_ganho = st.number_input("💰 Média Ganho Bruto (R$/km)", value=float(cfg_atual["ganho_km"]), step=0.05)
+        btn_salvar_cfg = st.form_submit_button("💾 Salvar Configurações", use_container_width=True)
+    if btn_salvar_cfg:
+        nova_cfg = {"meta_mensal": nova_meta, "preco_gas": novo_gas, "consumo": novo_consumo, "manut_km": nova_manut, "ganho_km": novo_ganho}
+        if salvar_config(nova_cfg, sha_config):
+            st.success("✅ Configurações salvas na nuvem com sucesso!")
+            st.rerun()
+        else:
+            st.error("Erro ao salvar configurações.")
