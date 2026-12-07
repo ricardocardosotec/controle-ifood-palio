@@ -3,13 +3,12 @@ import pandas as pd
 from datetime import date
 
 st.set_page_config(
-    page_title="Palio 1.0 • Gestão iFood",
+    page_title="DriverPro • Palio 1.0",
     page_icon="🚘",
     layout="centered",
     initial_sidebar_state="collapsed"
 )
 
-# Design System Executivo (CSS Profissional)
 st.markdown("""
 <style>
     @import url('https://googleapis.com');
@@ -17,164 +16,130 @@ st.markdown("""
     html, body, [class*="css"] {
         font-family: 'Inter', sans-serif;
     }
-
-    /* Remove excesso de margem superior do Streamlit */
-    .block-container {
-        padding-top: 1.5rem;
-        padding-bottom: 2rem;
-    }
-
-    /* Cabeçalho Executivo */
-    .pro-header {
-        background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-left: 5px solid #10B981;
-        border-radius: 16px;
-        padding: 20px 22px;
-        margin-bottom: 20px;
-        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
-    }
-    .pro-badge {
-        display: inline-block;
-        background: rgba(16, 185, 129, 0.15);
-        color: #34D399;
-        font-size: 0.72rem;
-        font-weight: 700;
-        padding: 3px 10px;
-        border-radius: 20px;
-        letter-spacing: 0.6px;
-        text-transform: uppercase;
-        margin-bottom: 8px;
-    }
-    .pro-header h1 {
-        margin: 0;
-        font-size: 1.45rem;
-        font-weight: 800;
+    .stApp {
+        background-color: #0B0F19;
         color: #F8FAFC;
-        letter-spacing: -0.5px;
     }
-    .pro-header p {
-        margin: 4px 0 0 0;
-        font-size: 0.85rem;
-        color: #94A3B8;
-    }
+    /* Esconde menu padrão do Streamlit para parecer app nativo */
+    #MainMenu {visibility: hidden;}
+    footer {visibility: hidden;}
+    header {visibility: hidden;}
 
-    /* Cartão Destaque Principal (Lucro Líquido) */
-    .hero-card {
-        background: linear-gradient(145deg, rgba(16, 185, 129, 0.14) 0%, rgba(6, 78, 59, 0.25) 100%);
-        border: 1px solid rgba(16, 185, 129, 0.35);
-        border-radius: 16px;
-        padding: 20px;
-        margin-bottom: 14px;
+    /* Topo estilo App Bancário */
+    .top-bar {
         display: flex;
         justify-content: space-between;
         align-items: center;
+        padding: 16px 20px;
+        background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+        border: 1px solid #334155;
+        border-radius: 16px;
+        margin-bottom: 18px;
+    }
+    .top-title {
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: #FFFFFF;
+        margin: 0;
+    }
+    .top-sub {
+        font-size: 0.82rem;
+        color: #94A3B8;
+        margin: 2px 0 0 0;
+    }
+    .badge-car {
+        background-color: rgba(16, 185, 129, 0.15);
+        color: #34D399;
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 0.78rem;
+        font-weight: 600;
+    }
+
+    /* Cartão Hero (Lucro Líquido Principal) */
+    .hero-card {
+        background: linear-gradient(135deg, #065F46 0%, #064E3B 100%);
+        border: 1px solid #10B981;
+        border-radius: 18px;
+        padding: 22px;
+        margin-bottom: 16px;
+        box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.25);
     }
     .hero-label {
-        font-size: 0.8rem;
+        font-size: 0.85rem;
         font-weight: 600;
         color: #A7F3D0;
         text-transform: uppercase;
         letter-spacing: 0.8px;
     }
     .hero-value {
-        font-size: 2rem;
+        font-size: 2.3rem;
         font-weight: 800;
-        color: #34D399;
-        margin-top: 2px;
-        letter-spacing: -0.8px;
+        color: #FFFFFF;
+        margin: 6px 0;
     }
-    .hero-sub {
-        font-size: 0.78rem;
-        color: #6EE7B7;
-        margin-top: 4px;
-    }
-
-    /* Grid de Mini Cartões */
-    .kpi-card {
-        background: #111827;
-        border: 1px solid rgba(255, 255, 255, 0.07);
-        border-radius: 14px;
-        padding: 14px 16px;
-        margin-bottom: 10px;
-    }
-    .kpi-top {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 0.75rem;
-        font-weight: 600;
-        color: #9CA3AF;
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
-    }
-    .kpi-num {
-        font-size: 1.25rem;
-        font-weight: 700;
-        margin-top: 6px;
-    }
-    .c-blue { color: #60A5FA; }
-    .c-red { color: #F87171; }
-    .c-amber { color: #FBBF24; }
-
-    /* Barra de Meta Customizada */
-    .meta-box {
-        background: #111827;
-        border: 1px solid rgba(255, 255, 255, 0.07);
-        border-radius: 14px;
-        padding: 16px;
-        margin: 14px 0 18px 0;
-    }
-    .meta-row {
-        display: flex;
-        justify-content: space-between;
+    .hero-foot {
         font-size: 0.85rem;
-        font-weight: 600;
-        color: #E5E7EB;
-        margin-bottom: 8px;
-    }
-    .progress-bg {
-        background: #1F2937;
-        border-radius: 999px;
-        height: 10px;
-        width: 100%;
-        overflow: hidden;
-    }
-    .progress-fill {
-        background: linear-gradient(90deg, #10B981 0%, #34D399 100%);
-        height: 100%;
-        border-radius: 999px;
+        color: #D1FAE5;
     }
 
-    /* Botão Salvar */
-    div.stFormSubmitButton > button {
-        background: linear-gradient(135deg, #10B981 0%, #059669 100%) !important;
-        color: #FFFFFF !important;
-        font-weight: 700 !important;
-        border: none !important;
-        border-radius: 12px !important;
-        padding: 0.65rem 1.2rem !important;
-        font-size: 0.95rem !important;
-        box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35) !important;
+    /* Mini Cards 3 colunas */
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+    .kpi-box {
+        background-color: #131B2E;
+        border: 1px solid #1E293B;
+        border-radius: 14px;
+        padding: 14px 10px;
+        text-align: center;
+    }
+    .kpi-title {
+        font-size: 0.72rem;
+        color: #94A3B8;
+        font-weight: 600;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+    }
+    .kpi-num-blue { font-size: 1.15rem; font-weight: 700; color: #38BDF8; }
+    .kpi-num-red { font-size: 1.15rem; font-weight: 700; color: #F87171; }
+    .kpi-num-amber { font-size: 1.15rem; font-weight: 700; color: #FBBF24; }
+
+    /* Botão principal */
+    div.stButton > button {
+        background: linear-gradient(90deg, #10B981 0%, #059669 100%);
+        color: #FFFFFF;
+        font-weight: 700;
+        border: none;
+        border-radius: 12px;
+        padding: 0.7rem 1rem;
+        font-size: 1rem;
+        box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+    }
+    div.stButton > button:hover {
+        background: linear-gradient(90deg, #34D399 0%, #10B981 100%);
+        color: #064E3B;
     }
 </style>
 """, unsafe_allow_html=True)
 
-# Conexão com a Planilha Google Sheets
 ID_PLANILHA = "11tpOdOMD1_nlRO4pwbFrVfoseujj71Ek2kwH45MJui0"
 URL_LEITURA = f"https://google.com{ID_PLANILHA}/export?format=csv"
 
-# Parâmetros iniciais
-defaults = {
-    "preco_gas": 6.40,
-    "consumo": 11.0,
-    "manut_km": 0.15,
-    "ganho_km": 1.98,
-    "meta_mensal": 1000.00
-}
-for k, v in defaults.items():
-    if k not in st.session_state:
-        st.session_state[k] = v
+if "preco_gas" not in st.session_state:
+    st.session_state.preco_gas = 6.40
+if "consumo" not in st.session_state:
+    st.session_state.consumo = 11.0
+if "manut_km" not in st.session_state:
+    st.session_state.manut_km = 0.15
+if "ganho_km" not in st.session_state:
+    st.session_state.ganho_km = 1.98
+if "meta_mensal" not in st.session_state:
+    st.session_state.meta_mensal = 1000.00
 
 if "dados" not in st.session_state:
     try:
@@ -184,38 +149,73 @@ if "dados" not in st.session_state:
             columns=["Data", "Bruto", "KM", "Gasolina", "Oficina", "Lucro_Real", "Sobra_Bolso"]
         )
 
-# Cabeçalho Profissional
 st.markdown("""
-<div class="pro-header">
-    <span class="pro-badge">● Nova Iguaçu • Fins de Semana</span>
-    <h1>Gestão de Ganhos • Palio 1.0</h1>
-    <p>Controle financeiro inteligente com cálculo automático de combustível e manutenção</p>
+<div class="top-bar">
+    <div>
+        <p class="top-title">DriverPro • Gestão</p>
+        <p class="top-sub">Nova Iguaçu • Fins de Semana</p>
+    </div>
+    <div class="badge-car">Palio Fire 1.0</div>
 </div>
 """, unsafe_allow_html=True)
 
-tab_dash, tab_hist, tab_cfg = st.tabs(["📊 Resumo & Lançar", "📋 Histórico", "⚙️ Parâmetros"])
+aba_painel, aba_ajustes = st.tabs(["💳 Painel Financeiro", "⚙️ Configurar Carro"])
 
-with tab_cfg:
-    st.markdown("##### Configuração do Veículo e Metas")
+with aba_ajustes:
+    st.markdown("#### Parâmetros do Veículo")
     st.session_state.meta_mensal = st.number_input("Meta Líquida Mensal (R$)", value=st.session_state.meta_mensal, step=100.0)
-    col_a, col_b = st.columns(2)
-    with col_a:
-        st.session_state.preco_gas = st.number_input("Gasolina (R$/L)", value=st.session_state.preco_gas, step=0.05)
-        st.session_state.manut_km = st.number_input("Manutenção (R$/km)", value=st.session_state.manut_km, step=0.01)
-    with col_b:
-        st.session_state.consumo = st.number_input("Consumo (km/L)", value=st.session_state.consumo, step=0.5)
-        st.session_state.ganho_km = st.number_input("Média Bruta (R$/km)", value=st.session_state.ganho_km, step=0.05)
+    st.session_state.preco_gas = st.number_input("Preço da Gasolina (R$/L)", value=st.session_state.preco_gas, step=0.05)
+    st.session_state.consumo = st.number_input("Consumo Médio (km/L)", value=st.session_state.consumo, step=0.5)
+    st.session_state.manut_km = st.number_input("Reserva Manutenção (R$/km)", value=st.session_state.manut_km, step=0.01)
+    st.session_state.ganho_km = st.number_input("Média Ganho Bruto (R$/km)", value=st.session_state.ganho_km, step=0.05)
 
-with tab_dash:
-    with st.form("novo_dia", clear_on_submit=True):
+with aba_painel:
+    df = st.session_state.dados
+    tot_bruto = float(df["Bruto"].sum()) if not df.empty else 0.0
+    tot_gas = float(df["Gasolina"].sum()) if not df.empty else 0.0
+    tot_manut = float(df["Oficina"].sum()) if not df.empty else 0.0
+    tot_liq = float(df["Lucro_Real"].sum()) if not df.empty else 0.0
+    meta = st.session_state.meta_mensal
+    pct = min((tot_liq / meta) * 100, 100.0) if meta > 0 else 0.0
+    falta = max(meta - tot_liq, 0.0)
+
+    st.markdown(f"""
+    <div class="hero-card">
+        <div class="hero-label">Lucro Líquido Real Acumulado</div>
+        <div class="hero-value">R$ {tot_liq:,.2f}</div>
+        <div class="hero-foot">Meta: R$ {meta:,.2f} ({pct:.1f}% concluída • Faltam R$ {falta:,.2f})</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.progress(pct / 100.0)
+
+    st.markdown(f"""
+    <div class="kpi-grid">
+        <div class="kpi-box">
+            <div class="kpi-title">Bruto App</div>
+            <div class="kpi-num-blue">R$ {tot_bruto:,.2f}</div>
+        </div>
+        <div class="kpi-box">
+            <div class="kpi-title">Gasolina</div>
+            <div class="kpi-num-red">R$ {tot_gas:,.2f}</div>
+        </div>
+        <div class="kpi-box">
+            <div class="kpi-title">Oficina</div>
+            <div class="kpi-num-amber">R$ {tot_manut:,.2f}</div>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    with st.form("form_lancamento", clear_on_submit=True):
+        st.markdown("##### ➕ Registrar Turno")
         c1, c2 = st.columns(2)
         with c1:
-            data_trab = st.date_input("Data do Turno", value=date.today(), format="DD/MM/YYYY")
+            data_trab = st.date_input("Data", value=date.today(), format="DD/MM/YYYY")
         with c2:
-            bruto = st.number_input("Valor Bruto no App (R$)", min_value=0.0, step=5.0, format="%.2f")
-        submitted = st.form_submit_button("Registrar Turno", use_container_width=True)
+            bruto = st.number_input("Ganho Bruto (R$)", min_value=0.0, step=5.0, format="%.2f")
+        salvar = st.form_submit_button("Salvar Turno", use_container_width=True)
 
-    if submitted and bruto > 0:
+    if salvar and bruto > 0:
         km_est = round(bruto / st.session_state.ganho_km, 1)
         gas = round(km_est * (st.session_state.preco_gas / st.session_state.consumo), 2)
         manut = round(km_est * st.session_state.manut_km, 2)
@@ -232,76 +232,11 @@ with tab_dash:
             "Sobra_Bolso": bolso
         }])
         st.session_state.dados = pd.concat([st.session_state.dados, novo], ignore_index=True)
-        st.toast(f"Turno salvo! Lucro real: R$ {liq:.2f}", icon="✅")
-
-    df = st.session_state.dados
+        st.rerun()
 
     if not df.empty:
-        tot_bruto = float(df["Bruto"].sum())
-        tot_gas = float(df["Gasolina"].sum())
-        tot_manut = float(df["Oficina"].sum())
-        tot_liq = float(df["Lucro_Real"].sum())
-        tot_km = float(df["KM"].sum())
-        meta = st.session_state.meta_mensal
-        pct = min((tot_liq / meta) * 100, 100.0) if meta > 0 else 0.0
-        falta = max(meta - tot_liq, 0.0)
+        st.markdown("##### 📈 Desempenho Diário (Lucro Real)")
+        st.bar_chart(df.set_index("Data")["Lucro_Real"], color="#10B981")
 
-        # Cartão Principal (Lucro Líquido Real)
-        st.markdown(f"""
-        <div class="hero-card">
-            <div>
-                <div class="hero-label">Lucro Líquido Real</div>
-                <div class="hero-value">R$ {tot_liq:,.2f}</div>
-                <div class="hero-sub">Distância estimada: {tot_km:.1f} km rodados</div>
-            </div>
-            <div style="font-size: 2.2rem;">💵</div>
-        </div>
-        """, unsafe_allow_html=True)
-
-        # 3 Cartões Secundários
-        k1, k2, k3 = st.columns(3)
-        with k1:
-            st.markdown(f"""
-            <div class="kpi-card">
-                <div class="kpi-top">📱 Bruto App</div>
-                <div class="kpi-num c-blue">R$ {tot_bruto:,.2f}</div>
-            </div>
-            """, unsafe_allow_html=True)
-        with k2:
-            st.markdown(f"""
-            <div class="kpi-card">
-                <div class="kpi-top">⛽ Gasolina</div>
-                <div class="kpi-num c-red">R$ {tot_gas:,.2f}</div>
-            </div>
-            """, unsafe_allow_html=True)
-        with k3:
-            st.markdown(f"""
-            <div class="kpi-card">
-                <div class="kpi-top">🔧 Oficina</div>
-                <div class="kpi-num c-amber">R$ {tot_manut:,.2f}</div>
-            </div>
-            """, unsafe_allow_html=True)
-
-        # Barra de Progresso Estilizada
-        st.markdown(f"""
-        <div class="meta-box">
-            <div class="meta-row">
-                <span>🎯 Meta Mensal (R$ {meta:,.2f})</span>
-                <span style="color: #34D399;">{pct:.1f}% • Faltam R$ {falta:,.2f}</span>
-            </div>
-            <div class="progress-bg">
-                <div class="progress-fill" style="width: {pct}%;"></div>
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
-
-        st.markdown("##### 📈 Desempenho Diário (Lucro Líquido)")
-        st.bar_chart(df.set_index("Data")["Lucro_Real"], color="#10B981", height=220)
-    else:
-        st.info("Insira o dia e o valor bruto acima para visualizar o painel financeiro.")
-
-with tab_hist:
-    if not st.session_state.dados.empty:
-        st.markdown("##### Registros Lançados")
-        st.dataframe(st.session_state.dados, use_container_width=True, hide_index=True)
-    else:
+        st.markdown("##### 📋 Histórico de Lançamentos")
+        st.dataframe(df, use_container_width=True, hide_index=True)
