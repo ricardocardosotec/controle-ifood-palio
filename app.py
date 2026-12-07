@@ -1,7 +1,9 @@
 import streamlit as st
 import pandas as pd
+import requests
+import base64
+import io
 from datetime import date
-from streamlit_gsheets import GSheetsConnection
 
 st.set_page_config(
     page_title="DriverPro • Palio 1.0",
@@ -49,24 +51,27 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-ID_SHEET = "11tpOdOMD1_nlRO4pwbFrVfoseujj71Ek2kwH45MJui0"
-URL_SHEET = "https://" + "docs." + "google." + "com/" + "spreadsheets/d/" + ID_SHEET + "/edit"
-
-conn = st.connection("gsheets", type=GSheetsConnection)
+API_URL = "https://api." + "https://github.com"
+HEADERS = {"Authorization": f"token {st.secrets['GITHUB_TOKEN']}", "Accept": "application/vnd.github.v3+json"}
 COLUNAS = ["Data", "Bruto", "KM", "Gasolina", "Oficina", "Lucro_Real", "Sobra_Bolso"]
 
-def carregar_planilha():
-    try:
-        df_lido = conn.read(spreadsheet=URL_SHEET, ttl=0)
-        if df_lido is None or df_lido.empty:
-            return pd.DataFrame(columns=COLUNAS)
-        df_lido = df_lido.dropna(how="all")
-        for col in ["Bruto", "KM", "Gasolina", "Oficina", "Lucro_Real", "Sobra_Bolso"]:
-            if col in df_lido.columns:
-                df_lido[col] = pd.to_numeric(df_lido[col], errors="coerce").fillna(0.0)
-        return df_lido
-    except Exception:
-        return pd.DataFrame(columns=COLUNAS)
+def carregar_dados():
+    r = requests.get(API_URL, headers=HEADERS)
+    if r.status_code == 200:
+        res = r.json()
+        conteudo = base64.b64decode(res["content"]).decode("utf-8")
+        df = pd.read_csv(io.StringIO(conteudo))
+        return df, res["sha"]
+    return pd.DataFrame(columns=COLUNAS), None
+
+def salvar_dados(df_novo, sha):
+    csv_texto = df_novo.to_csv(index=False)
+    conteudo_b64 = base64.b64encode(csv_texto.encode("utf-8")).decode("utf-8")
+    payload = {"message": "Atualiza entregas", "content": conteudo_b64}
+    if sha:
+        payload["sha"] = sha
+    r = requests.put(API_URL, headers=HEADERS, json=payload)
+    return r.status_code in (200, 201)
 
 if "preco_gas" not in st.session_state:
     st.session_state.preco_gas = 6.40
@@ -83,7 +88,7 @@ st.markdown("""
 <div class="top-bar">
     <div>
         <p class="top-title">DriverPro • Gestão</p>
-        <p class="top-sub">Nova Iguaçu • Sincronizado na Nuvem</p>
+        <p class="top-sub">Nova Iguaçu • Salvo na Nuvem</p>
     </div>
     <div class="badge-car">Palio Fire 1.0</div>
 </div>
@@ -100,7 +105,7 @@ with aba_ajustes:
     st.session_state.ganho_km = st.number_input("Média Ganho Bruto (R$/km)", value=st.session_state.ganho_km, step=0.05)
 
 with aba_painel:
-    df = carregar_planilha()
+    df, sha_atual = carregar_dados()
     tot_bruto = float(df["Bruto"].sum()) if not df.empty else 0.0
     tot_gas = float(df["Gasolina"].sum()) if not df.empty else 0.0
     tot_manut = float(df["Oficina"].sum()) if not df.empty else 0.0
@@ -143,7 +148,7 @@ with aba_painel:
             data_trab = st.date_input("Data", value=date.today(), format="DD/MM/YYYY")
         with c2:
             bruto = st.number_input("Ganho Bruto (R$)", min_value=0.0, step=5.0, format="%.2f")
-        salvar = st.form_submit_button("Salvar na Planilha", use_container_width=True)
+        salvar = st.form_submit_button("Salvar Turno", use_container_width=True)
 
     if salvar and bruto > 0:
         km_est = round(bruto / st.session_state.ganho_km, 1)
@@ -162,9 +167,11 @@ with aba_painel:
             "Sobra_Bolso": bolso
         }])
         df_atualizado = pd.concat([df, novo], ignore_index=True)
-        conn.update(spreadsheet=URL_SHEET, data=df_atualizado)
-        st.success(f"Salvo permanentemente! Lucro líquido: R$ {liq:.2f}")
-        st.rerun()
+        if salvar_dados(df_atualizado, sha_atual):
+            st.success(f"Salvo com sucesso! Lucro líquido: R$ {liq:.2f}")
+            st.rerun()
+        else:
+            st.error("Erro ao salvar. Verifique se o GITHUB_TOKEN tem permissão 'repo'.")
 
     if not df.empty:
         st.markdown("##### 📈 Desempenho Diário (Lucro Real)")
@@ -175,5 +182,5 @@ with aba_painel:
 
         if st.button("🗑️ Apagar Último Lançamento"):
             df_sem_ultimo = df.iloc[:-1]
-            conn.update(spreadsheet=URL_SHEET, data=df_sem_ultimo)
-            st.rerun()
+            if salvar_dados(df_sem_ultimo, sha_atual):
+                st.rerun()
