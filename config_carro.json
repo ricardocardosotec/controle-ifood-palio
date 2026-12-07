@@ -3,5 +3,8 @@
   "preco_gas": 6.4,
   "consumo": 11.0,
   "manut_km": 0.1,
-  "ganho_km": 1.98
+  "ganho_km": 1.98,
+  "km_oleo_base": 0.0,
+  "limite_oleo": 1000.0,
+  "gasto_oficina_acum": 0.0
 }
