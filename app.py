@@ -80,6 +80,14 @@ def salvar_dados(df_novo, sha):
     r = requests.put(API_DADOS, headers=HEADERS, json=payload)
     return r.status_code in (200, 201)
 
+def calcular_linha(bruto, cfg):
+    km_est = round(float(bruto) / float(cfg["ganho_km"]), 1)
+    gas = round(km_est * (float(cfg["preco_gas"]) / float(cfg["consumo"])), 2)
+    manut = round(km_est * float(cfg["manut_km"]), 2)
+    liq = round(float(bruto) - gas - manut, 2)
+    bolso = round(float(bruto) - gas, 2)
+    return km_est, gas, manut, liq, bolso
+
 cfg_atual, sha_config = carregar_config()
 df_completo, sha_dados = carregar_dados()
 
@@ -149,11 +157,7 @@ with aba_painel:
             bruto = st.number_input("Ganho Bruto (R$)", min_value=0.0, step=5.0, format="%.2f")
         salvar = st.form_submit_button("Salvar Turno", use_container_width=True)
     if salvar and bruto > 0:
-        km_est = round(bruto / float(cfg_atual["ganho_km"]), 1)
-        gas = round(km_est * (float(cfg_atual["preco_gas"]) / float(cfg_atual["consumo"])), 2)
-        manut = round(km_est * float(cfg_atual["manut_km"]), 2)
-        liq = round(bruto - gas - manut, 2)
-        bolso = round(bruto - gas, 2)
+        km_est, gas, manut, liq, bolso = calcular_linha(bruto, cfg_atual)
         novo = pd.DataFrame([{"Data": data_trab.strftime("%d/%m/%Y"), "Bruto": bruto, "KM": km_est, "Gasolina": gas, "Oficina": manut, "Lucro_Real": liq, "Sobra_Bolso": bolso}])
         df_base = df_completo.drop(columns=["Mes_Ano"]) if "Mes_Ano" in df_completo.columns else df_completo
         df_atualizado = pd.concat([df_base, novo], ignore_index=True)
@@ -179,7 +183,7 @@ with aba_relatorios:
             bru_v = float(row["Bruto"])
             gas_v = float(row["Gasolina"])
             ofi_v = float(row["Oficina"])
-            st.info(f"📆 **{dt_str}** ({km_v:.1f} km est.) — **Lucro Real: R$ {liq_v:,.2f}** | Bruto: R$ {bru_v:,.2f} | Gasolina: R$ {gas_v:,.2f} | Oficina: R$ {ofi_v:,.2f}")
+            st.markdown(f"""<div class="hero-card"><div class="hero-label">📆 {dt_str} • {km_v:.1f} KM ESTIMADOS</div><div class="hero-value">R$ {liq_v:,.2f}</div><div class="hero-foot">Bruto: <b>R$ {bru_v:,.2f}</b> &nbsp;•&nbsp; Gasolina: <b>R$ {gas_v:,.2f}</b> &nbsp;•&nbsp; Oficina: <b>R$ {ofi_v:,.2f}</b></div></div>""", unsafe_allow_html=True)
         st.divider()
         csv_download = df_exibir.to_csv(index=False).encode("utf-8")
         st.download_button("📥 Baixar Relatório (.CSV)", data=csv_download, file_name=f"Relatorio_iFood_{periodo_selecionado.replace('/', '_')}.csv", mime="text/csv", use_container_width=True)
@@ -193,18 +197,25 @@ with aba_relatorios:
 
 with aba_ajustes:
     st.markdown("#### ⚙️ Parâmetros do Palio Fire 1.0")
-    st.caption("Altere os valores abaixo e clique em Salvar para manter atualizado no celular e no PC.")
+    st.caption("Ao salvar, todos os valores do painel e dos relatórios são recalculados automaticamente.")
     with st.form("form_config"):
         nova_meta = st.number_input("🎯 Meta Líquida Mensal (R$)", value=float(cfg_atual["meta_mensal"]), step=100.0)
         novo_gas = st.number_input("⛽ Preço da Gasolina (R$/L)", value=float(cfg_atual["preco_gas"]), step=0.05)
         novo_consumo = st.number_input("📉 Consumo Médio (km/L)", value=float(cfg_atual["consumo"]), step=0.5)
         nova_manut = st.number_input("🔧 Reserva Manutenção (R$/km)", value=float(cfg_atual["manut_km"]), step=0.01)
         novo_ganho = st.number_input("💰 Média Ganho Bruto (R$/km)", value=float(cfg_atual["ganho_km"]), step=0.05)
-        btn_salvar_cfg = st.form_submit_button("💾 Salvar Configurações", use_container_width=True)
+        btn_salvar_cfg = st.form_submit_button("💾 Salvar e Recalcular Tudo", use_container_width=True)
     if btn_salvar_cfg:
         nova_cfg = {"meta_mensal": nova_meta, "preco_gas": novo_gas, "consumo": novo_consumo, "manut_km": nova_manut, "ganho_km": novo_ganho}
         if salvar_config(nova_cfg, sha_config):
-            st.success("✅ Configurações salvas na nuvem com sucesso!")
+            if not df_completo.empty:
+                df_base = df_completo.drop(columns=["Mes_Ano"]) if "Mes_Ano" in df_completo.columns else df_completo
+                novas_linhas = []
+                for _, r in df_base.iterrows():
+                    km_n, gas_n, man_n, liq_n, bol_n = calcular_linha(r["Bruto"], nova_cfg)
+                    novas_linhas.append({"Data": r["Data"], "Bruto": r["Bruto"], "KM": km_n, "Gasolina": gas_n, "Oficina": man_n, "Lucro_Real": liq_n, "Sobra_Bolso": bol_n})
+                salvar_dados(pd.DataFrame(novas_linhas), sha_dados)
+            st.success("✅ Configurações salvas e todos os valores recalculados!")
             st.rerun()
         else:
             st.error("Erro ao salvar configurações.")
