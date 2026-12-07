@@ -112,7 +112,28 @@ with aba_ajustes:
     st.session_state.ganho_km = st.number_input("Média Ganho Bruto (R$/km)", value=st.session_state.ganho_km, step=0.05)
 
 with aba_painel:
-    df, sha_atual = carregar_dados()
+    df_completo, sha_atual = carregar_dados()
+
+    # Filtro por Mês/Ano (MM/AAAA)
+    mes_atual_str = date.today().strftime("%m/%Y")
+    if not df_completo.empty:
+        df_completo["Mes_Ano"] = df_completo["Data"].astype(str).str.slice(3, 10)
+        meses_disponiveis = sorted(df_completo["Mes_Ano"].unique().tolist(), reverse=True)
+        if mes_atual_str not in meses_disponiveis:
+            meses_disponiveis.insert(0, mes_atual_str)
+    else:
+        meses_disponiveis = [mes_atual_str]
+
+    opcoes_filtro = meses_disponiveis + ["Todos os Meses"]
+    periodo_selecionado = st.selectbox("📅 Período de Visualização", opcoes_filtro, index=0)
+
+    if not df_completo.empty and periodo_selecionado != "Todos os Meses":
+        df = df_completo[df_completo["Mes_Ano"] == periodo_selecionado].drop(columns=["Mes_Ano"])
+    elif not df_completo.empty:
+        df = df_completo.drop(columns=["Mes_Ano"])
+    else:
+        df = df_completo
+
     tot_bruto = float(df["Bruto"].sum()) if not df.empty else 0.0
     tot_gas = float(df["Gasolina"].sum()) if not df.empty else 0.0
     tot_manut = float(df["Oficina"].sum()) if not df.empty else 0.0
@@ -123,7 +144,7 @@ with aba_painel:
 
     st.markdown(f"""
     <div class="hero-card">
-        <div class="hero-label">Lucro Líquido Real Acumulado</div>
+        <div class="hero-label">Lucro Líquido Real ({periodo_selecionado})</div>
         <div class="hero-value">R$ {tot_liq:,.2f}</div>
         <div class="hero-foot">Meta: R$ {meta:,.2f} ({pct:.1f}% concluída • Faltam R$ {falta:,.2f})</div>
     </div>
@@ -173,7 +194,8 @@ with aba_painel:
             "Lucro_Real": liq,
             "Sobra_Bolso": bolso
         }])
-        df_atualizado = pd.concat([df, novo], ignore_index=True)
+        df_base = df_completo.drop(columns=["Mes_Ano"]) if "Mes_Ano" in df_completo.columns else df_completo
+        df_atualizado = pd.concat([df_base, novo], ignore_index=True)
         if salvar_dados(df_atualizado, sha_atual):
             st.success(f"Salvo com sucesso! Lucro líquido: R$ {liq:.2f}")
             st.rerun()
@@ -188,6 +210,7 @@ with aba_painel:
         st.dataframe(df, use_container_width=True, hide_index=True)
 
         if st.button("🗑️ Apagar Último Lançamento"):
-            df_sem_ultimo = df.iloc[:-1]
+            df_base = df_completo.drop(columns=["Mes_Ano"]) if "Mes_Ano" in df_completo.columns else df_completo
+            df_sem_ultimo = df_base.iloc[:-1]
             if salvar_dados(df_sem_ultimo, sha_atual):
                 st.rerun()
