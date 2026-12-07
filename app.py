@@ -323,31 +323,36 @@ with aba_ajustes:
         nova_cfg = {
             **cfg_atual,
             "meta_mensal": nova_meta,
-    if btn_salvar_cfg:
-        nova_cfg = {
-            **cfg_atual,
-            "meta_mensal": nova_meta,
-            "preco_gas": novo_gas,
-            "consumo": novo_consumo,
-            "manut_km": nova_manut,
-            "ganho_km": novo_ganho,
-            "limite_oleo": novo_limite_oleo
-        }
-        if salvar_config(nova_cfg, sha_config):
-            if not df_completo.empty:
-                df_base = df_completo.drop(columns=["Mes_Ano"]) if "Mes_Ano" in df_completo.columns else df_completo
-                novas_linhas = []
-                for _, r in df_base.iterrows():
-                    km_ja_real = float(r["KM"]) if str(r.get("KM_Tipo", "Est.")) == "Real" else 0.0
-                    km_n, gas_n, man_n, liq_n, bol_n, tipo_n = calcular_linha(r["Bruto"], nova_cfg, km_ja_real)
-                    novas_linhas.append({
-                        "Data": r["Data"], "Bruto": r["Bruto"], "KM": km_n,
-                        "Gasolina": gas_n, "Oficina": man_n, "Lucro_Real": liq_n,
-                        "Sobra_Bolso": bol_n, "Horas": r.get("Horas", 0.0), "KM_Tipo": tipo_n
-                    })
-                salvar_dados(pd.DataFrame(novas_linhas), sha_dados)
-            st.success("✅ Configurações salvas e todos os valores recalculados!")
-            st.rerun()
-        else:
-            st.error("Erro ao salvar configurações.")
 
+"preco_gas": novo_gas,
+"consumo": novo_consumo,
+"manut_km": nova_manut,
+"ganho_km": novo_ganho,
+"limite_oleo": novo_limite_oleo
+}
+if salvar_config(nova_cfg, sha_config):
+if not df_completo.empty:
+df_base = df_completo.drop(columns=["Mes_Ano"]) if "Mes_Ano" in df_completo.columns else df_completo
+novas_linhas = []
+for _, r in df_base.iterrows():
+km_ja_real = float(r["KM"]) if str(r.get("KM_Tipo", "Est.")) == "Real" else 0.0
+km_n, gas_n, man_n, liq_n, bol_n, tipo_n = calcular_linha(r["Bruto"], nova_cfg, km_ja_real)
+novas_linhas.append({
+"Data": r["Data"], "Bruto": r["Bruto"], "KM": km_n,
+"Gasolina": gas_n, "Oficina": man_n, "Lucro_Real": liq_n,
+"Sobra_Bolso": bol_n, "Horas": r.get("Horas", 0.0), "KM_Tipo": tipo_n
+})
+salvar_dados(pd.DataFrame(novas_linhas), sha_dados)
+st.success("✅ Configurações salvas e todos os valores recalculados!")
+st.rerun()
+else:
+st.error("Erro ao salvar configurações.")
+3. Clique no botão verde **Commit changes...** > **Commit changes** no GitHub.
+
+<FollowUp>
+Pode testar as 4 novidades assim que salvar no GitHub e me dizer o que achou:
+
+* A **meta dinâmica** por fim de semana restante no cartão verde do **Painel**
+* A aba **⚡ Avaliar Corrida** para testar entregas antes de aceitar na rua
+* Os campos opcionais de **KM Real e Horas** e o **controle de troca de óleo** na aba **⚙️ Carro & Óleo**
+</FollowUp>
