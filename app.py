@@ -9,7 +9,6 @@ from datetime import date
 
 st.set_page_config(page_title="DriverPro • Lu ❤️ Ri", page_icon="🚘", layout="centered", initial_sidebar_state="collapsed")
 
-
 st.markdown("""
 <style>
     .stApp { background-color: #0B0F19; color: #F8FAFC; }
@@ -46,6 +45,27 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
+if "autenticado" not in st.session_state:
+    st.session_state.autenticado = False
+
+if not st.session_state.autenticado:
+    st.markdown("""
+    <div style="text-align: center; padding: 30px 20px; background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%); border: 1px solid #334155; border-radius: 18px; margin-top: 40px;">
+        <h2 style="margin: 0; color: #FFFFFF;">🔒 DriverPro • <span style="color: #34D399;">Lu ❤️ Ri</span></h2>
+        <p style="color: #94A3B8; font-size: 0.9rem; margin-top: 6px;">Digite seu PIN numérico de acesso</p>
+    </div>
+    """, unsafe_allow_html=True)
+    with st.form("form_login"):
+        pin_digitado = st.text_input("Senha (mínimo 4 números)", type="password", max_chars=12)
+        entrar = st.form_submit_button("🔓 Desbloquear Painel", use_container_width=True)
+    if entrar:
+        pin_correto = str(st.secrets.get("PIN_ACESSO", "1234")).strip()
+        if pin_digitado.isdigit() and len(pin_digitado) >= 4 and pin_digitado == pin_correto:
+            st.session_state.autenticado = True
+            st.rerun()
+        else:
+            st.error("❌ Senha incorreta ou com menos de 4 números.")
+    st.stop()
 DOMINIO_API = ".".join(["api", "github", "com"])
 REPO_PATH = "ricardocardosotec/controle-ifood-palio"
 API_DADOS = f"https://{DOMINIO_API}/repos/{REPO_PATH}/contents/dados_entregas.csv"
@@ -53,17 +73,7 @@ API_CONFIG = f"https://{DOMINIO_API}/repos/{REPO_PATH}/contents/config_carro.jso
 ACCEPT_HEADER = "application/" + ".".join(["vnd", "github", "v3+json"])
 HEADERS = {"Authorization": f"token {st.secrets['GITHUB_TOKEN']}", "Accept": ACCEPT_HEADER}
 COLUNAS = ["Data", "Bruto", "KM", "Gasolina", "Oficina", "Lucro_Real", "Sobra_Bolso", "Horas", "KM_Tipo"]
-CONFIG_PADRAO = {
-    "meta_mensal": 1000.00,
-    "dias_mes": 8,
-    "preco_gas": 6.40,
-    "consumo": 11.0,
-    "manut_km": 0.15,
-    "ganho_km": 1.98,
-    "km_oleo_base": 0.0,
-    "limite_oleo": 5000.0,
-    "gasto_oficina_acum": 0.0
-}
+CONFIG_PADRAO = {"meta_mensal": 1000.00, "dias_mes": 8, "preco_gas": 6.40, "consumo": 11.0, "manut_km": 0.15, "ganho_km": 1.98, "km_oleo_base": 0.0, "limite_oleo": 5000.0, "gasto_oficina_acum": 0.0}
 
 def carregar_config():
     r = requests.get(API_CONFIG, headers=HEADERS)
@@ -127,13 +137,7 @@ def calcular_metas_diarias(cfg):
     ouro_liq = meta_m / dias
     custo_km = (float(cfg["preco_gas"]) / float(cfg["consumo"])) + float(cfg["manut_km"])
     margem = max(1.0 - (custo_km / float(cfg["ganho_km"])), 0.25)
-    niveis = {
-        "bronze": (ouro_liq * 0.60, (ouro_liq * 0.60) / margem),
-        "prata": (ouro_liq * 0.80, (ouro_liq * 0.80) / margem),
-        "ouro": (ouro_liq, ouro_liq / margem),
-        "diamante": (ouro_liq * 1.25, (ouro_liq * 1.25) / margem),
-    }
-    return niveis
+    return {"bronze": (ouro_liq * 0.60, (ouro_liq * 0.60) / margem), "prata": (ouro_liq * 0.80, (ouro_liq * 0.80) / margem), "ouro": (ouro_liq, ouro_liq / margem), "diamante": (ouro_liq * 1.25, (ouro_liq * 1.25) / margem)}
 
 def contar_fds_restantes(dias_ja_trabalhados_mes):
     hoje = date.today()
@@ -141,10 +145,8 @@ def contar_fds_restantes(dias_ja_trabalhados_mes):
     fds_restantes = 0
     for d in range(hoje.day, ultimo_dia + 1):
         dt = date(hoje.year, hoje.month, d)
-        if dt.weekday() in (5, 6):
-            dt_str = dt.strftime("%d/%m/%Y")
-            if dt_str not in dias_ja_trabalhados_mes:
-                fds_restantes += 1
+        if dt.weekday() in (5, 6) and dt.strftime("%d/%m/%Y") not in dias_ja_trabalhados_mes:
+            fds_restantes += 1
     return fds_restantes
 
 cfg_atual, sha_config = carregar_config()
@@ -160,7 +162,6 @@ st.markdown("""
     <div class="badge-car">Palio Fire 1.0</div>
 </div>
 """, unsafe_allow_html=True)
-
 
 mes_atual_str = date.today().strftime("%m/%Y")
 if not df_completo.empty:
@@ -190,7 +191,6 @@ with aba_painel:
     meta = float(cfg_atual["meta_mensal"])
     pct = min((tot_liq / meta) * 100, 100.0) if meta > 0 else 0.0
     falta = max(meta - tot_liq, 0.0)
-
     bloco_dinamico = ""
     if periodo_selecionado == mes_atual_str and falta > 0:
         dias_trab = df["Data"].astype(str).tolist() if not df.empty else []
@@ -201,38 +201,15 @@ with aba_painel:
             margem_bruta = max(1.0 - (custo_km / float(cfg_atual["ganho_km"])), 0.25)
             meta_dia_bruto = meta_dia_liq / margem_bruta
             bloco_dinamico = f'<div class="dynamic-box">⚡ Restam <b>{fds_rest} dias</b> de fim de semana: faça <b>R$ {meta_dia_liq:,.2f} líquidos/dia</b> (~R$ {meta_dia_bruto:,.2f} brutos no iFood)</div>'
-
-    st.markdown(f"""
-    <div class="hero-card">
-        <div class="hero-label">Lucro Líquido Real ({periodo_selecionado})</div>
-        <div class="hero-value">R$ {tot_liq:,.2f}</div>
-        <div class="hero-foot">Meta Ouro Mensal: R$ {meta:,.2f} ({pct:.1f}% • Faltam R$ {falta:,.2f}){bloco_dinamico}</div>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown(f"""<div class="hero-card"><div class="hero-label">Lucro Líquido Real ({periodo_selecionado})</div><div class="hero-value">R$ {tot_liq:,.2f}</div><div class="hero-foot">Meta Ouro Mensal: R$ {meta:,.2f} ({pct:.1f}% • Faltam R$ {falta:,.2f}){bloco_dinamico}</div></div>""", unsafe_allow_html=True)
     st.progress(pct / 100.0)
-
-    st.markdown(f"""
-    <div class="kpi-grid">
-        <div class="kpi-box"><div class="kpi-title">Bruto App</div><div class="kpi-num-blue">R$ {tot_bruto:,.2f}</div></div>
-        <div class="kpi-box"><div class="kpi-title">Gasolina</div><div class="kpi-num-red">R$ {tot_gas:,.2f}</div></div>
-        <div class="kpi-box"><div class="kpi-title">Oficina</div><div class="kpi-num-amber">R$ {tot_manut:,.2f}</div></div>
-    </div>
-    """, unsafe_allow_html=True)
-
+    st.markdown(f"""<div class="kpi-grid"><div class="kpi-box"><div class="kpi-title">Bruto App</div><div class="kpi-num-blue">R$ {tot_bruto:,.2f}</div></div><div class="kpi-box"><div class="kpi-title">Gasolina</div><div class="kpi-num-red">R$ {tot_gas:,.2f}</div></div><div class="kpi-box"><div class="kpi-title">Oficina</div><div class="kpi-num-amber">R$ {tot_manut:,.2f}</div></div></div>""", unsafe_allow_html=True)
     b_liq, b_bru = metas_dia["bronze"]
     p_liq, p_bru = metas_dia["prata"]
     o_liq, o_bru = metas_dia["ouro"]
     d_liq, d_bru = metas_dia["diamante"]
     st.markdown("##### 🏆 Metas Diárias (Base: Ouro = Meta Mensal)")
-    st.markdown(f"""
-    <div class="tier-grid">
-        <div class="tier-card tier-bronze"><div class="tier-name">🥉 Bronze (60%)</div><div class="tier-liq">R$ {b_liq:,.2f} líq.</div><div class="tier-bruto">Fazer R$ {b_bru:,.2f} no app</div></div>
-        <div class="tier-card tier-prata"><div class="tier-name">🥈 Prata (80%)</div><div class="tier-liq">R$ {p_liq:,.2f} líq.</div><div class="tier-bruto">Fazer R$ {p_bru:,.2f} no app</div></div>
-        <div class="tier-card tier-ouro"><div class="tier-name">🥇 Ouro (Meta 100%)</div><div class="tier-liq">R$ {o_liq:,.2f} líq.</div><div class="tier-bruto">Fazer R$ {o_bru:,.2f} no app</div></div>
-        <div class="tier-card tier-diamante"><div class="tier-name">💎 Diamante (125%)</div><div class="tier-liq">R$ {d_liq:,.2f} líq.</div><div class="tier-bruto">Fazer R$ {d_bru:,.2f} no app</div></div>
-    </div>
-    """, unsafe_allow_html=True)
-
+    st.markdown(f"""<div class="tier-grid"><div class="tier-card tier-bronze"><div class="tier-name">🥉 Bronze (60%)</div><div class="tier-liq">R$ {b_liq:,.2f} líq.</div><div class="tier-bruto">Fazer R$ {b_bru:,.2f} no app</div></div><div class="tier-card tier-prata"><div class="tier-name">🥈 Prata (80%)</div><div class="tier-liq">R$ {p_liq:,.2f} líq.</div><div class="tier-bruto">Fazer R$ {p_bru:,.2f} no app</div></div><div class="tier-card tier-ouro"><div class="tier-name">🥇 Ouro (Meta 100%)</div><div class="tier-liq">R$ {o_liq:,.2f} líq.</div><div class="tier-bruto">Fazer R$ {o_bru:,.2f} no app</div></div><div class="tier-card tier-diamante"><div class="tier-name">💎 Diamante (125%)</div><div class="tier-liq">R$ {d_liq:,.2f} líq.</div><div class="tier-bruto">Fazer R$ {d_bru:,.2f} no app</div></div></div>""", unsafe_allow_html=True)
     with st.form("form_lancamento", clear_on_submit=True):
         st.markdown("##### ➕ Registrar Turno")
         c1, c2 = st.columns(2)
@@ -247,14 +224,9 @@ with aba_painel:
             with c4:
                 horas_trab = st.number_input("Horas Trabalhadas", min_value=0.0, step=0.5, format="%.1f")
         salvar = st.form_submit_button("Salvar Turno", use_container_width=True)
-
     if salvar and bruto > 0:
         km_est, gas, manut, liq, bolso, km_tipo = calcular_linha(bruto, cfg_atual, km_painel)
-        novo = pd.DataFrame([{
-            "Data": data_trab.strftime("%d/%m/%Y"), "Bruto": bruto, "KM": km_est,
-            "Gasolina": gas, "Oficina": manut, "Lucro_Real": liq,
-            "Sobra_Bolso": bolso, "Horas": horas_trab, "KM_Tipo": km_tipo
-        }])
+        novo = pd.DataFrame([{"Data": data_trab.strftime("%d/%m/%Y"), "Bruto": bruto, "KM": km_est, "Gasolina": gas, "Oficina": manut, "Lucro_Real": liq, "Sobra_Bolso": bolso, "Horas": horas_trab, "KM_Tipo": km_tipo}])
         df_base = df_completo.drop(columns=["Mes_Ano"]) if "Mes_Ano" in df_completo.columns else df_completo
         df_atualizado = pd.concat([df_base, novo], ignore_index=True)
         if salvar_dados(df_atualizado, sha_dados):
@@ -262,7 +234,6 @@ with aba_painel:
             st.rerun()
         else:
             st.error("Erro ao salvar. Verifique a permissão do GITHUB_TOKEN.")
-
     if not df.empty:
         st.markdown("##### 📈 Lucro Líquido por Dia")
         st.bar_chart(df.set_index("Data")["Lucro_Real"], color="#10B981")
@@ -393,4 +364,3 @@ with aba_ajustes:
             st.rerun()
         else:
             st.error("Erro ao salvar configurações.")
-
