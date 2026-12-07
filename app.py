@@ -132,7 +132,6 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-# Filtro por Mês/Ano no topo (vale para Painel e Relatórios)
 mes_atual_str = date.today().strftime("%m/%Y")
 if not df_completo.empty:
     df_completo["Mes_Ano"] = df_completo["Data"].astype(str).str.slice(3, 10)
@@ -239,7 +238,9 @@ with aba_painel:
 with aba_relatorios:
     st.markdown(f"#### 📅 Detalhamento por Dia ({periodo_selecionado})")
     if not df.empty:
-        # Mostra do dia mais recente para o mais antigo em formato de cartões
         for _, row in df.iloc[::-1].iterrows():
-            st.markdown(f"""
-            <div class="day-card">
+            dt_str = str(row["Data"])
+            km_v = float(row["KM"])
+            liq_v = float(row["Lucro_Real"])
+            bru_v = float(row["Bruto"])
+            gas_v = float(row["Gasolina"])
