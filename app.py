@@ -328,4 +328,67 @@ with aba_relatorios:
             else:
                 selo = "⚡ EM PROGRESSO"
             extra_h = f" &nbsp;•&nbsp; <b>R$ {(liq_v / hrs_v):,.2f}/h</b> ({hrs_v:.1f}h)" if hrs_v > 0 else ""
+            st.markdown(f"""<div class="hero-card"><div class="hero-label">📆 {dt_str} • {km_v:.1f} KM ({tipo_k}) • {selo}</div><div class="hero-value">R$ {liq_v:,.2f}</div><div class="hero-foot">Bruto: <b>R$ {bru_v:,.2f}</b> &nbsp;•&nbsp; Gasolina: <b>R$ {gas_v:,.2f}</b> &nbsp;•&nbsp; Oficina: <b>R$ {ofi_v:,.2f}</b>{extra_h}</div></div>""", unsafe_allow_html=True)
+        st.divider()
+        csv_download = df_exibir.to_csv(index=False).encode("utf-8")
+        st.download_button("📥 Baixar Relatório (.CSV)", data=csv_download, file_name=f"Relatorio_iFood_{periodo_selecionado.replace('/', '_')}.csv", mime="text/csv", use_container_width=True)
+        if st.button("🗑️ Apagar Último Lançamento"):
+            df_base = df_completo.drop(columns=["Mes_Ano"]) if "Mes_Ano" in df_completo.columns else df_completo
+            df_sem_ultimo = df_base.iloc[:-1]
+            if salvar_dados(df_sem_ultimo, sha_dados):
+                st.rerun()
+    else:
+        st.info("Nenhum turno registrado neste período ainda.")
+
+with aba_ajustes:
+    st.markdown("#### 🛠️ Caixinha da Oficina & Troca de Óleo")
+    km_total_hist = float(df_completo["KM"].sum()) if not df_completo.empty else 0.0
+    oficina_total_hist = float(df_completo["Oficina"].sum()) if not df_completo.empty else 0.0
+    km_desde_oleo = max(km_total_hist - float(cfg_atual.get("km_oleo_base", 0.0)), 0.0)
+    limite_oleo = float(cfg_atual.get("limite_oleo", 5000.0))
+    saldo_oficina = max(oficina_total_hist - float(cfg_atual.get("gasto_oficina_acum", 0.0)), 0.0)
+    c_of1, c_of2 = st.columns(2)
+    c_of1.metric("💰 Saldo Caixinha Oficina", f"R$ {saldo_oficina:,.2f}")
+    c_of2.metric("🛢️ KM desde Último Óleo", f"{km_desde_oleo:,.0f} / {limite_oleo:,.0f} km")
+    st.progress(min(km_desde_oleo / limite_oleo, 1.0) if limite_oleo > 0 else 0.0)
+    col_btn1, col_btn2 = st.columns(2)
+    with col_btn1:
+        gasto_manut_agora = st.number_input("Abater gasto oficina (R$)", min_value=0.0, step=10.0, format="%.2f")
+        if st.button("💸 Abater da Caixinha", use_container_width=True) and gasto_manut_agora > 0:
+            cfg_atual["gasto_oficina_acum"] = float(cfg_atual.get("gasto_oficina_acum", 0.0)) + gasto_manut_agora
+            if salvar_config(cfg_atual, sha_config):
+                st.rerun()
+    with col_btn2:
+        st.write("")
+        st.write("")
+        if st.button("🔄 Zerar KM (Troquei Óleo)", use_container_width=True):
+            cfg_atual["km_oleo_base"] = km_total_hist
+            if salvar_config(cfg_atual, sha_config):
+                st.rerun()
+    st.divider()
+    st.markdown("#### ⚙️ Parâmetros do Palio Fire 1.0")
+    with st.form("form_config"):
+        nova_meta = st.number_input("🥇 Meta Líquida Mensal / Ouro (R$)", value=float(cfg_atual["meta_mensal"]), step=100.0)
+        novos_dias = st.number_input("📅 Dias Trabalhados no Mês (Base Meta Diária)", min_value=1, max_value=31, value=int(cfg_atual.get("dias_mes", 8)), step=1)
+        novo_gas = st.number_input("⛽ Preço da Gasolina (R$/L)", value=float(cfg_atual["preco_gas"]), step=0.05)
+        novo_consumo = st.number_input("📉 Consumo Médio (km/L)", value=float(cfg_atual["consumo"]), step=0.5)
+        nova_manut = st.number_input("🔧 Reserva Manutenção (R$/km)", value=float(cfg_atual["manut_km"]), step=0.01)
+        novo_ganho = st.number_input("💰 Média Ganho Bruto (R$/km)", value=float(cfg_atual["ganho_km"]), step=0.05)
+        novo_limite_oleo = st.number_input("🛢️ Intervalo Troca de Óleo (km)", value=limite_oleo, step=500.0)
+        btn_salvar_cfg = st.form_submit_button("💾 Salvar e Recalcular Tudo", use_container_width=True)
+    if btn_salvar_cfg:
+        nova_cfg = {**cfg_atual, "meta_mensal": nova_meta, "dias_mes": int(novos_dias), "preco_gas": novo_gas, "consumo": novo_consumo, "manut_km": nova_manut, "ganho_km": novo_ganho, "limite_oleo": novo_limite_oleo}
+        if salvar_config(nova_cfg, sha_config):
+            if not df_completo.empty:
+                df_base = df_completo.drop(columns=["Mes_Ano"]) if "Mes_Ano" in df_completo.columns else df_completo
+                novas_linhas = []
+                for _, r in df_base.iterrows():
+                    km_ja_real = float(r["KM"]) if str(r.get("KM_Tipo", "Est.")) == "Real" else 0.0
+                    km_n, gas_n, man_n, liq_n, bol_n, tipo_n = calcular_linha(r["Bruto"], nova_cfg, km_ja_real)
+                    novas_linhas.append({"Data": r["Data"], "Bruto": r["Bruto"], "KM": km_n, "Gasolina": gas_n, "Oficina": man_n, "Lucro_Real": liq_n, "Sobra_Bolso": bol_n, "Horas": r.get("Horas", 0.0), "KM_Tipo": tipo_n})
+                salvar_dados(pd.DataFrame(novas_linhas), sha_dados)
+            st.success("✅ Configurações salvas e metas recalculadas!")
+            st.rerun()
+        else:
+            st.error("Erro ao salvar configurações.")
 
