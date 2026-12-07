@@ -1,6 +1,7 @@
 import streamlit as st
 import pandas as pd
 from datetime import date
+from streamlit_gsheets import GSheetsConnection
 
 st.set_page_config(
     page_title="DriverPro • Palio 1.0",
@@ -11,124 +12,58 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-    @import url('https://googleapis.com');
-
-    html, body, [class*="css"] {
-        font-family: 'Inter', sans-serif;
-    }
-    .stApp {
-        background-color: #0B0F19;
-        color: #F8FAFC;
-    }
-    /* Esconde menu padrão do Streamlit para parecer app nativo */
+    .stApp { background-color: #0B0F19; color: #F8FAFC; }
     #MainMenu {visibility: hidden;}
     footer {visibility: hidden;}
     header {visibility: hidden;}
-
-    /* Topo estilo App Bancário */
     .top-bar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 16px 20px;
-        background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
-        border: 1px solid #334155;
-        border-radius: 16px;
-        margin-bottom: 18px;
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 16px 20px; background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+        border: 1px solid #334155; border-radius: 16px; margin-bottom: 18px;
     }
-    .top-title {
-        font-size: 1.25rem;
-        font-weight: 800;
-        color: #FFFFFF;
-        margin: 0;
-    }
-    .top-sub {
-        font-size: 0.82rem;
-        color: #94A3B8;
-        margin: 2px 0 0 0;
-    }
+    .top-title { font-size: 1.25rem; font-weight: 800; color: #FFFFFF; margin: 0; }
+    .top-sub { font-size: 0.82rem; color: #94A3B8; margin: 2px 0 0 0; }
     .badge-car {
-        background-color: rgba(16, 185, 129, 0.15);
-        color: #34D399;
-        border: 1px solid rgba(16, 185, 129, 0.3);
-        padding: 6px 12px;
-        border-radius: 20px;
-        font-size: 0.78rem;
-        font-weight: 600;
+        background-color: rgba(16, 185, 129, 0.15); color: #34D399;
+        border: 1px solid rgba(16, 185, 129, 0.3); padding: 6px 12px;
+        border-radius: 20px; font-size: 0.78rem; font-weight: 600;
     }
-
-    /* Cartão Hero (Lucro Líquido Principal) */
     .hero-card {
         background: linear-gradient(135deg, #065F46 0%, #064E3B 100%);
-        border: 1px solid #10B981;
-        border-radius: 18px;
-        padding: 22px;
-        margin-bottom: 16px;
+        border: 1px solid #10B981; border-radius: 18px; padding: 22px; margin-bottom: 16px;
         box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.25);
     }
-    .hero-label {
-        font-size: 0.85rem;
-        font-weight: 600;
-        color: #A7F3D0;
-        text-transform: uppercase;
-        letter-spacing: 0.8px;
-    }
-    .hero-value {
-        font-size: 2.3rem;
-        font-weight: 800;
-        color: #FFFFFF;
-        margin: 6px 0;
-    }
-    .hero-foot {
-        font-size: 0.85rem;
-        color: #D1FAE5;
-    }
-
-    /* Mini Cards 3 colunas */
-    .kpi-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 10px;
-        margin-bottom: 20px;
-    }
-    .kpi-box {
-        background-color: #131B2E;
-        border: 1px solid #1E293B;
-        border-radius: 14px;
-        padding: 14px 10px;
-        text-align: center;
-    }
-    .kpi-title {
-        font-size: 0.72rem;
-        color: #94A3B8;
-        font-weight: 600;
-        text-transform: uppercase;
-        margin-bottom: 6px;
-    }
+    .hero-label { font-size: 0.85rem; font-weight: 600; color: #A7F3D0; text-transform: uppercase; letter-spacing: 0.8px; }
+    .hero-value { font-size: 2.3rem; font-weight: 800; color: #FFFFFF; margin: 6px 0; }
+    .hero-foot { font-size: 0.85rem; color: #D1FAE5; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+    .kpi-box { background-color: #131B2E; border: 1px solid #1E293B; border-radius: 14px; padding: 14px 10px; text-align: center; }
+    .kpi-title { font-size: 0.72rem; color: #94A3B8; font-weight: 600; text-transform: uppercase; margin-bottom: 6px; }
     .kpi-num-blue { font-size: 1.15rem; font-weight: 700; color: #38BDF8; }
     .kpi-num-red { font-size: 1.15rem; font-weight: 700; color: #F87171; }
     .kpi-num-amber { font-size: 1.15rem; font-weight: 700; color: #FBBF24; }
-
-    /* Botão principal */
     div.stButton > button {
-        background: linear-gradient(90deg, #10B981 0%, #059669 100%);
-        color: #FFFFFF;
-        font-weight: 700;
-        border: none;
-        border-radius: 12px;
-        padding: 0.7rem 1rem;
-        font-size: 1rem;
-        box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
-    }
-    div.stButton > button:hover {
-        background: linear-gradient(90deg, #34D399 0%, #10B981 100%);
-        color: #064E3B;
+        background: linear-gradient(90deg, #10B981 0%, #059669 100%); color: #FFFFFF;
+        font-weight: 700; border: none; border-radius: 12px; padding: 0.7rem 1rem; font-size: 1rem;
     }
 </style>
 """, unsafe_allow_html=True)
 
-ID_PLANILHA = "11tpOdOMD1_nlRO4pwbFrVfoseujj71Ek2kwH45MJui0"
-URL_LEITURA = f"https://google.com{ID_PLANILHA}/export?format=csv"
+conn = st.connection("gsheets", type=GSheetsConnection)
+COLUNAS = ["Data", "Bruto", "KM", "Gasolina", "Oficina", "Lucro_Real", "Sobra_Bolso"]
+
+def carregar_planilha():
+    try:
+        df_lido = conn.read(ttl=0)
+        if df_lido is None or df_lido.empty:
+            return pd.DataFrame(columns=COLUNAS)
+        df_lido = df_lido.dropna(how="all")
+        for col in ["Bruto", "KM", "Gasolina", "Oficina", "Lucro_Real", "Sobra_Bolso"]:
+            if col in df_lido.columns:
+                df_lido[col] = pd.to_numeric(df_lido[col], errors="coerce").fillna(0.0)
+        return df_lido
+    except Exception:
+        return pd.DataFrame(columns=COLUNAS)
 
 if "preco_gas" not in st.session_state:
     st.session_state.preco_gas = 6.40
@@ -141,19 +76,11 @@ if "ganho_km" not in st.session_state:
 if "meta_mensal" not in st.session_state:
     st.session_state.meta_mensal = 1000.00
 
-if "dados" not in st.session_state:
-    try:
-        st.session_state.dados = pd.read_csv(URL_LEITURA)
-    except Exception:
-        st.session_state.dados = pd.DataFrame(
-            columns=["Data", "Bruto", "KM", "Gasolina", "Oficina", "Lucro_Real", "Sobra_Bolso"]
-        )
-
 st.markdown("""
 <div class="top-bar">
     <div>
         <p class="top-title">DriverPro • Gestão</p>
-        <p class="top-sub">Nova Iguaçu • Fins de Semana</p>
+        <p class="top-sub">Nova Iguaçu • Sincronizado na Nuvem</p>
     </div>
     <div class="badge-car">Palio Fire 1.0</div>
 </div>
@@ -170,7 +97,7 @@ with aba_ajustes:
     st.session_state.ganho_km = st.number_input("Média Ganho Bruto (R$/km)", value=st.session_state.ganho_km, step=0.05)
 
 with aba_painel:
-    df = st.session_state.dados
+    df = carregar_planilha()
     tot_bruto = float(df["Bruto"].sum()) if not df.empty else 0.0
     tot_gas = float(df["Gasolina"].sum()) if not df.empty else 0.0
     tot_manut = float(df["Oficina"].sum()) if not df.empty else 0.0
@@ -213,7 +140,7 @@ with aba_painel:
             data_trab = st.date_input("Data", value=date.today(), format="DD/MM/YYYY")
         with c2:
             bruto = st.number_input("Ganho Bruto (R$)", min_value=0.0, step=5.0, format="%.2f")
-        salvar = st.form_submit_button("Salvar Turno", use_container_width=True)
+        salvar = st.form_submit_button("Salvar na Planilha", use_container_width=True)
 
     if salvar and bruto > 0:
         km_est = round(bruto / st.session_state.ganho_km, 1)
@@ -231,12 +158,14 @@ with aba_painel:
             "Lucro_Real": liq,
             "Sobra_Bolso": bolso
         }])
-        st.session_state.dados = pd.concat([st.session_state.dados, novo], ignore_index=True)
+        df_atualizado = pd.concat([df, novo], ignore_index=True)
+        conn.update(data=df_atualizado)
+        st.success(f"Salvo permanentemente! Lucro líquido: R$ {liq:.2f}")
         st.rerun()
 
     if not df.empty:
         st.markdown("##### 📈 Desempenho Diário (Lucro Real)")
         st.bar_chart(df.set_index("Data")["Lucro_Real"], color="#10B981")
 
-        st.markdown("##### 📋 Histórico de Lançamentos")
+        st.markdown("##### 📋 Histórico Salvo")
         st.dataframe(df, use_container_width=True, hide_index=True)
