@@ -7,7 +7,8 @@ import io
 import calendar
 from datetime import date
 
-st.set_page_config(page_title="DriverPro • Palio 1.0", page_icon="🚘", layout="centered", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="DriverPro • Lu ❤️ Ri", page_icon="🚘", layout="centered", initial_sidebar_state="collapsed")
+
 
 st.markdown("""
 <style>
@@ -153,12 +154,13 @@ metas_dia = calcular_metas_diarias(cfg_atual)
 st.markdown("""
 <div class="top-bar">
     <div>
-        <p class="top-title">DriverPro • Gestão</p>
+        <p class="top-title">DriverPro • <span style="color: #34D399; text-shadow: 0 0 12px rgba(52, 211, 153, 0.4);">Lu ❤️ Ri</span></p>
         <p class="top-sub">Nova Iguaçu • Salvo na Nuvem</p>
     </div>
     <div class="badge-car">Palio Fire 1.0</div>
 </div>
 """, unsafe_allow_html=True)
+
 
 mes_atual_str = date.today().strftime("%m/%Y")
 if not df_completo.empty:
