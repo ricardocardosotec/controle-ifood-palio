@@ -347,12 +347,4 @@ st.success("✅ Configurações salvas e todos os valores recalculados!")
 st.rerun()
 else:
 st.error("Erro ao salvar configurações.")
-3. Clique no botão verde **Commit changes...** > **Commit changes** no GitHub.
 
-<FollowUp>
-Pode testar as 4 novidades assim que salvar no GitHub e me dizer o que achou:
-
-* A **meta dinâmica** por fim de semana restante no cartão verde do **Painel**
-* A aba **⚡ Avaliar Corrida** para testar entregas antes de aceitar na rua
-* Os campos opcionais de **KM Real e Horas** e o **controle de troca de óleo** na aba **⚙️ Carro & Óleo**
-</FollowUp>
