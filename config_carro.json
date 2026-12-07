@@ -1,5 +1,6 @@
 {
-  "meta_mensal": 1000.0,
+  "meta_mensal": 800.0,
+  "dias_mes": 8,
   "preco_gas": 6.4,
   "consumo": 11.0,
   "manut_km": 0.1,
